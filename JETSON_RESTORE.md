@@ -1,6 +1,6 @@
-# Jetson 相机驱动编译回档
+# Jetson YOLO11 TensorRT FP16 回档
 
-归档标签为 `jetson-camera-opencv42-20261220`，应用源码基于 `7fc89d0`。在 Ubuntu 20.04 ARM64、JetPack 5.1.6、ROS Noetic 上通过了相机编译、动态链接和 launch 解析检查。YOLO 编译关闭。本次未验证 ROS 实机取流。
+归档标签为 `jetson-yolo-trt-fp16-20261220`，应用源码基于 `7fc89d0`。在 Ubuntu 20.04 ARM64、JetPack 5.1.6、ROS Noetic 上通过了相机编译、动态链接和 launch 解析检查。本次同时保留 CPU 和 TensorRT 8.5.2 GPU 节点，已用 Gemini 335 完成实机取流与检测测试。CUDA 11.4，模型为 PlantDoc YOLO11n，输入 640×640。
 
 ## 恢复范围
 
@@ -22,7 +22,7 @@ set -eo pipefail
 cd /home/nvidia
 test ! -e yolo_ws && test ! -L yolo_ws || exit 1
 test "$(git -C OrbbecSDK_ROS1 rev-parse HEAD)" = 3be4b7f0c2eed8c2537d8980442e47f70e2a9931
-git clone --branch jetson-camera-opencv42-20261220 https://github.com/LLLfs/ros_detect.git yolo_ws
+git clone --branch jetson-yolo-trt-fp16-20261220 https://github.com/LLLfs/ros_detect.git yolo_ws
 cd yolo_ws
 git clone --depth 1 -b 0.0.2 https://github.com/ros-perception/vision_msgs.git src/vision_msgs
 git clone --depth 1 -b 0.1.7 https://github.com/pal-robotics/backward_ros.git src/backward_ros
@@ -42,8 +42,29 @@ for lib in /usr/lib/aarch64-linux-gnu/libopencv_*.so.4.2.0; do
   test -f "$lib"
   ln -s "$lib" "$root/prefix/usr/lib/aarch64-linux-gnu/"
 done
-bash "$root/build-camera.sh"
+cd /home/nvidia/yolo_ws
+python3 src/Gemini335/scripts/setup_yolo_deps.py --prefix .yolo-deps --archives .yolo-deps/archives
+bash .yolo-deps/build-gpu.sh
 )
 ```
 
 如果 Ubuntu 镜像不可用，可以从保留的原机 archives 目录复制同名文件，再从校验步骤继续。编译成功后在新终端执行 `source /home/nvidia/yolo_ws/devel/setup.bash`，再运行 `roslaunch --nodes gemini335_camera camera.launch` 检查节点列表。
+
+## 恢复权重与引擎
+
+模型与设备专用引擎在 Windows 的独立压缩包 `jetson-yolo-trt-fp16-20261220-weights.zip`，不在 Git 仓库中。将压缩包传入新恢复的工作空间根目录。只在同一台 Jetson、相同 TensorRT 环境下使用原引擎。先确认没有别的程序占用相机。
+
+```bash
+cd /home/nvidia/yolo_ws
+unzip -n jetson-yolo-trt-fp16-20261220-weights.zip
+sha256sum -c JETSON_MODEL_SHA256SUMS && bash .yolo-deps/run-gpu.sh
+```
+
+更换设备或 TensorRT 环境后，请先确认该环境与本项目兼容。仅恢复可信的原始 ONNX，再在目标设备上生成引擎。
+
+```bash
+cd /home/nvidia/yolo_ws
+grep 'onnx$' JETSON_MODEL_SHA256SUMS | sha256sum -c - && bash .yolo-deps/build-engine.sh
+```
+
+重建脚本更新本机的 `.yolo-deps/trt/model.sha256`，归档中的原引擎摘要仅用于核对原始文件。启动 GPU 用 `bash .yolo-deps/run-gpu.sh`，切回 CPU 用 `bash .yolo-deps/run-yolo.sh`。已启动相机时在命令后加 `start_camera:=false`。每次只运行一种检测后端。原相机版本回档标签为 `jetson-camera-opencv42-20261220`。

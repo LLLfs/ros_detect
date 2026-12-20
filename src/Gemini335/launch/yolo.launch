@@ -1,6 +1,7 @@
 <?xml version="1.0"?>
 <launch>
   <arg name="model_path"/>
+  <arg name="tensorrt" default="false"/>
   <arg name="labels_path" default=""/>
   <arg name="config" default="$(find gemini335_camera)/config/yolo.yaml"/>
   <arg name="start_camera" default="true"/>
@@ -17,8 +18,9 @@
     <arg name="monitor_streams" value="$(arg monitor_streams)"/>
   </include>
 
-  <node pkg="gemini335_camera" type="yolos_detector_node" name="yolos_detector" output="screen" required="true">
+  <node pkg="gemini335_camera" type="$(eval 'yolos_detector_trt_node' if arg('tensorrt') else 'yolos_detector_node')" name="yolos_detector" output="screen" required="true">
     <rosparam command="load" file="$(arg config)"/>
+    <param if="$(arg tensorrt)" name="use_gpu" type="bool" value="true"/>
     <param name="model_path" type="str" value="$(arg model_path)"/>
     <param name="labels_path" type="str" value="$(arg labels_path)"/>
     <!-- Resolve relative input names in the launch namespace, not the node's private namespace. -->

@@ -4,6 +4,10 @@
 #include "gemini335_camera/detector_adapter.hpp"
 #include "yolos/tasks/detection.hpp"
 
+#ifdef GEMINI335_TENSORRT
+#include "trt_runner.hpp"
+#endif
+
 #include <cmath>
 #include <fstream>
 #include <stdexcept>
@@ -37,7 +41,27 @@ class StandardDetector : public yolos::det::YOLODetector {
       throw std::invalid_argument("Expected fixed FP32 [1,3,H,W] -> [1,4+classes,anchors], without embedded NMS");
     }
     class_count = static_cast<std::size_t>(out[1] - 4);
+#ifdef GEMINI335_TENSORRT
+    // ORT is only used for model metadata and the YOLOs-CPP tensor interface.
+    output_shape_ = out;
+    runner_ = std::make_unique<TrtRunner>(model.substr(0, model.size() - 5) + ".fp16.engine", in, out);
+    session_ = Ort::Session(nullptr);
+#endif
   }
+#ifdef GEMINI335_TENSORRT
+  std::vector<yolos::det::Detection> detect(const cv::Mat& image, float conf, float iou) override {
+    cv::Size actual;
+    yolos::preprocessing::letterBoxToBlob(image, buffer_, inputChannels_, inputShape_, actual, false);
+    float* raw = runner_->infer(buffer_.blob);
+    auto info = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
+    std::vector<Ort::Value> views;
+    views.push_back(Ort::Value::CreateTensor<float>(info, raw, output_shape_[1] * output_shape_[2],
+                                                   output_shape_.data(), output_shape_.size()));
+    return postprocess(image.size(), actual, views, version_, conf, iou);
+  }
+  std::unique_ptr<TrtRunner> runner_;
+  std::vector<int64_t> output_shape_;
+#endif
   std::size_t class_count = 0;
 };
 }  // namespace
@@ -57,10 +81,15 @@ DetectorAdapter::DetectorAdapter(const std::string& model, const std::string& la
   if (!labels.empty() && !std::ifstream(labels)) {
     throw std::invalid_argument("labels_path is not readable: " + labels);
   }
+#ifdef GEMINI335_TENSORRT
+  if (!use_gpu) throw std::invalid_argument("TensorRT target requires use_gpu=true");
+  impl_->detector = std::make_unique<StandardDetector>(model, labels, parseVersion(version), false);
+#else
   impl_->detector = std::make_unique<StandardDetector>(model, labels, parseVersion(version), use_gpu);
   if (use_gpu && impl_->detector->getDevice() != "gpu") {
     throw std::runtime_error("use_gpu=true requires ONNX Runtime with a working CUDA Execution Provider");
   }
+#endif
   const auto& metadata_names = impl_->detector->getExportedClassNamesFromMetadata();
   if (labels.empty() && metadata_names.size() == impl_->detector->class_count) {
     impl_->names = metadata_names;

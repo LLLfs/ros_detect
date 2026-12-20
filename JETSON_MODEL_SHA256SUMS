@@ -1,0 +1,2 @@
+e612e8ade24ea659b65d5e89e30b7c23ead79c5366191868dafd57ef4ff7b39c  weights/plantdoc-yolo11n.onnx
+03b7225310353683d14485e1957144d16c9f5124be760ce2d64c1c7ed73216be  weights/plantdoc-yolo11n.fp16.engine
