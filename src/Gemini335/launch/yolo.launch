@@ -1,9 +1,11 @@
 <?xml version="1.0"?>
 <launch>
-  <arg name="model_path"/>
-  <arg name="tensorrt" default="false"/>
-  <arg name="labels_path" default=""/>
-  <arg name="config" default="$(find gemini335_camera)/config/yolo.yaml"/>
+  <!-- The C++ TensorRT adapter reads ONNX metadata and executes the sibling .fp16.engine. -->
+  <arg name="tensorrt" default="true"/>
+  <arg name="tomato_dir" default="$(find gemini335_camera)/../../weights/tomato-uav"/>
+  <arg name="model_path" default="$(arg tomato_dir)/best.onnx"/>
+  <arg name="labels_path" default="$(eval arg('tomato_dir') + '/best.names' if arg('model_path') == arg('tomato_dir') + '/best.onnx' else '')"/>
+  <arg name="config" default="$(eval find('gemini335_camera') + ('/config/tomato_uav.yaml' if arg('model_path') == arg('tomato_dir') + '/best.onnx' else '/config/yolo.yaml'))"/>
   <arg name="start_camera" default="true"/>
   <arg name="camera_name" default="camera"/>
   <arg name="camera_config" default="$(find gemini335_camera)/config/camera_streams.yaml"/>

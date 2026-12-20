@@ -1,6 +1,16 @@
-# ros1_Gemini335
+# ros_detect · Gemini 335 与五类番茄病虫害检测
 
 ROS1 (Noetic) + Orbbec Gemini 335 深度相机 + YOLO 目标检测工作空间。
+
+## Jetson 上的默认检测入口
+
+在本机 `/home/nvidia/yolo_ws` 中运行 `./run-tomato.sh` 同时启动 Gemini 335 与五类检测器。已启动相机时运行 `./run-tomato.sh start_camera:=false`。入口会校验模型文件，ROS、相机 SDK 和 CUDA 缓存均指向本工作空间。旧的 `.yolo-deps/run-gpu.sh` 与 `.yolo-deps/run-yolo.sh` 也调用此入口。
+
+本机 `yolo.launch` 默认选用 `yolos_detector_trt_node`，参数 `use_gpu` 在加载 YAML 后设为 true。默认模型文件位于 `weights/tomato-uav/`。适配器通过 best.onnx 读取输入输出信息，实际推理使用同目录的 best.fp16.engine（CUDA 0）。要求模型、引擎及 best.names 成套匹配。引擎加载失败会终止启动，不会自动退回 CPU。默认置信度 0.55，NMS IoU 0.45。按需修改 `src/Gemini335/config/tomato_uav.yaml`。保留原来的检测、标注图话题和服务。
+
+本机已编译 TensorRT 目标。如果清空构建缓存，在 Jetson 上使用 `bash .yolo-deps/build-gpu.sh` 或在原有编译参数中加 `-DBUILD_GEMINI335_TENSORRT=ON`。下文通用 ONNX 示例应显式传入 `tensorrt:=false`，只有 ONNX 文件的模型无法直接用 TensorRT 推理。
+
+复原步骤见 [Jetson 恢复说明](JETSON_RESTORE.md)，实测摘要见 [测试结果](JETSON_TEST_RESULTS.json)。引擎与 ONNX 在独立模型包中。回放使用的外部测试集不属于运行依赖。
 
 ## 环境
 
@@ -94,7 +104,7 @@ python src/Gemini335/scripts/export_yolo.py src/Gemini335/best.pt
 脚本生成 batch=1、FP32、未内置 NMS 的 `best.onnx` 与按类别 ID 排列的 `best.names`。将模型放到检测进程可访问的位置。以绝对路径启动：
 
 ```bash
-roslaunch gemini335_camera yolo.launch model_path:="$PWD/src/Gemini335/best.onnx" \
+roslaunch gemini335_camera yolo.launch tensorrt:=false model_path:="$PWD/src/Gemini335/best.onnx" \
   labels_path:="$PWD/src/Gemini335/best.names"
 ```
 

@@ -32,7 +32,7 @@ def run():
     rospy.wait_for_service('/yolos_detector/detect',timeout=28)
     names=rospy.get_param('/yolos_detector/class_names',[])
     print('labels',len(names),'gpu',rospy.get_param('/yolos_detector/use_gpu'))
-    assert len(names)==29 and rospy.get_param('/yolos_detector/use_gpu')
+    assert len(names)==5 and rospy.get_param('/yolos_detector/use_gpu')
     frames=[]
     def rec(msg):
         frames.append((time.monotonic(),msg.header.stamp.to_nsec(),len(msg.detections),(rospy.Time.now()-msg.header.stamp).to_sec()*1000))
@@ -74,7 +74,7 @@ def replay(samples, gpu):
     sub=rospy.Subscriber('/'+name+'/detections',Detection2DArray,receive,queue_size=1)
     times=[]
     out=[]
-    with command(name,[str(ws/'devel/lib/gemini335_camera'/exe),'__name:='+name,'image_raw:=/bench/rgb','_use_gpu:='+str(gpu).lower(),'_box_smoothing_enabled:=false','_conf_threshold:=0.45','_nms_threshold:=0.45','_model_path:='+str(ws/'weights/plantdoc-yolo11n.onnx')]) as p:
+    with command(name,[str(ws/'devel/lib/gemini335_camera'/exe),'__name:='+name,'image_raw:=/bench/rgb','_use_gpu:='+str(gpu).lower(),'_box_smoothing_enabled:=false','_conf_threshold:=0.55','_nms_threshold:=0.45','_model_path:='+str(ws/'weights/tomato-uav/best.onnx')]) as p:
         wait_for(lambda: pub.get_num_connections()>0 and sub.get_num_connections()>0,25)
         time.sleep(.25)
         for i,m in enumerate(samples):

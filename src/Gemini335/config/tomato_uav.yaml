@@ -1,0 +1,26 @@
+# Five classes. yolo.launch sets use_gpu=true for TensorRT.
+yolo_version: v11
+use_gpu: false
+conf_threshold: 0.55
+nms_threshold: 0.45
+publish_annotated: true
+# Set false to cache frames and detect only on a call to ~detect.
+continuous: true
+max_frame_age_sec: 2.0
+
+# Detection box smoothing: 1.0 follows the measurement; smaller is steadier.
+box_smoothing_enabled: true
+box_smoothing_alpha: 0.35
+box_match_iou: 0.30
+# Retain match history briefly, but never publish a box on a missed frame.
+box_track_max_gap_sec: 0.5
+
+# Inference region: fractions of the original frame, origin at the top-left.
+# Edit the four edges and set enabled to true, then restart the node.
+# Example below: the central 60% of the image width and height.
+roi:
+  enabled: false
+  x_min: 0.20
+  y_min: 0.20
+  x_max: 0.80
+  y_max: 0.80

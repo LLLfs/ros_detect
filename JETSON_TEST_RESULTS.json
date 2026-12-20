@@ -1,0 +1,20 @@
+{
+  "camera": {
+    "unique": 241,
+    "fps": 30.06155835779652,
+    "annotated_fps": 29.936821601125164,
+    "width": 1280,
+    "height": 720,
+    "service": true
+  },
+  "ros_replay": {
+    "images": 624,
+    "tp": 477,
+    "fp": 77,
+    "fn": 300,
+    "precision": 0.8610108303249098,
+    "recall": 0.6138996138996139,
+    "changed_counts": 1,
+    "median_ms": 14.902448000157165
+  }
+}

@@ -1,2 +1,3 @@
-e612e8ade24ea659b65d5e89e30b7c23ead79c5366191868dafd57ef4ff7b39c  weights/plantdoc-yolo11n.onnx
-03b7225310353683d14485e1957144d16c9f5124be760ce2d64c1c7ed73216be  weights/plantdoc-yolo11n.fp16.engine
+f58862fbc9849b4a266f5a6f863843f018fed62c93cd467bc1cbde2a4f77ba46  weights/tomato-uav/best.onnx
+43d041efba47a05c9b6ecbb289df587f19f6a32416f889e3d111b3f5fa614d5c  weights/tomato-uav/best.fp16.engine
+275b65c11cd7a3878ebe30cdb703950d1be489caefd0125d36b758e29f7b9880  weights/tomato-uav/best.names

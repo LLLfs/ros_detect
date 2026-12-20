@@ -2,6 +2,8 @@
   <arg name="fixture_model"/>
   <arg name="roi_enabled" default="false"/>
   <include file="$(find gemini335_camera)/launch/yolo.launch">
+    <!-- Synthetic fixture has no serialized TensorRT engine. -->
+    <arg name="tensorrt" value="false"/>
     <arg name="model_path" value="$(arg fixture_model)"/>
     <arg name="start_camera" value="false"/>
     <arg name="image_topic" value="/fixture/rgb"/>
