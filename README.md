@@ -1,16 +1,16 @@
-# ros_detect · Gemini 335 与五类番茄病虫害检测
+# ros_detect · Jetson 农作物病害检测
 
-ROS1 (Noetic) + Orbbec Gemini 335 深度相机 + YOLO 目标检测工作空间。
+ROS1 Noetic、Orbbec Gemini 335 与 TensorRT FP16。Jetson 恢复步骤见 [回档说明](JETSON_RESTORE.md)。模型和样例保存在独立离线包中，单独克隆仓库无法启动推理。
 
 ## Jetson 上的默认检测入口
 
-在本机 `/home/nvidia/yolo_ws` 中运行 `./run-tomato.sh` 同时启动 Gemini 335 与五类检测器。已启动相机时运行 `./run-tomato.sh start_camera:=false`。入口会校验模型文件，ROS、相机 SDK 和 CUDA 缓存均指向本工作空间。旧的 `.yolo-deps/run-gpu.sh` 与 `.yolo-deps/run-yolo.sh` 也调用此入口。
+在 `/home/nvidia/yolo_ws` 中运行 `./run-tomato.sh` 启动相机和 PlantVillage 12 类检测器，输入为 640×640。已有相机时加 `start_camera:=false`。切换原五类番茄模型时加 `pv12:=false`。启动脚本先核验所选模型文件，默认节点 `yolos_detector_trt_node` 使用 GPU。类别顺序见 [profiles](profiles)。
 
-本机 `yolo.launch` 默认选用 `yolos_detector_trt_node`，参数 `use_gpu` 在加载 YAML 后设为 true。默认模型文件位于 `weights/tomato-uav/`。适配器通过 best.onnx 读取输入输出信息，实际推理使用同目录的 best.fp16.engine（CUDA 0）。要求模型、引擎及 best.names 成套匹配。引擎加载失败会终止启动，不会自动退回 CPU。默认置信度 0.55，NMS IoU 0.45。按需修改 `src/Gemini335/config/tomato_uav.yaml`。保留原来的检测、标注图话题和服务。
+当前 [pv12_640.yaml](src/Gemini335/config/pv12_640.yaml) 的置信度和 NMS IoU 均为 0.30。检测区域为宽高各 20% 到 80% 的中心区域，多帧确认要求 5 帧内命中 3 次，框平滑系数为 0.30。要单独设定某个类别的阈值，取消 `class_conf_thresholds` 和对应类别行的注释，按类别名填写阈值后重启节点。未指定的类别沿用全局阈值。
 
-本机已编译 TensorRT 目标。如果清空构建缓存，在 Jetson 上使用 `bash .yolo-deps/build-gpu.sh` 或在原有编译参数中加 `-DBUILD_GEMINI335_TENSORRT=ON`。下文通用 ONNX 示例应显式传入 `tensorrt:=false`，只有 ONNX 文件的模型无法直接用 TensorRT 推理。
+小麦赤霉病分析使用 [独立入口](wheat_fhb/GUIDE.md) 和 [单独配置](wheat_fhb/class_conf.yaml)，移植自 [The Zhou Lab 的 Wheat_FHB_analytic_platform](https://github.com/The-Zhou-Lab/Wheat_FHB_analytic_platform)，保留[上游许可](wheat_fhb/LICENSE.upstream)。
 
-复原步骤见 [Jetson 恢复说明](JETSON_RESTORE.md)，实测摘要见 [测试结果](JETSON_TEST_RESULTS.json)。引擎与 ONNX 在独立模型包中。回放使用的外部测试集不属于运行依赖。
+[历史测试摘要](JETSON_TEST_RESULTS.json) 汇总了原机取流、图像回放、类别阈值测试和小麦样例结果。不同测试使用各自当时的参数，结果不能代表当前配置的实飞精度。以下内容为通用开发参考，Jetson 以回档说明为准。
 
 ## 环境
 

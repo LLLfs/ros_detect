@@ -1,11 +1,15 @@
 # Five classes. yolo.launch sets use_gpu=true for TensorRT.
 yolo_version: v11
-use_gpu: false
+use_gpu: true
 conf_threshold: 0.55
 nms_threshold: 0.45
 publish_annotated: true
 # Set false to cache frames and detect only on a call to ~detect.
 continuous: true
+# Same class and matching IoU, including the current frame. Continuous mode only.
+confirmation_enabled: true
+confirmation_window: 5
+confirmation_min_hits: 3
 max_frame_age_sec: 2.0
 
 # Detection box smoothing: 1.0 follows the measurement; smaller is steadier.
@@ -24,3 +28,12 @@ roi:
   y_min: 0.20
   x_max: 0.80
   y_max: 0.80
+
+# Optional overrides by exact label. Uncomment the header and only the desired labels.
+# Missing labels use conf_threshold. Restart the node after editing.
+# class_conf_thresholds:
+#   tomato_spot_blight_mold_leaf: 0.75
+#   tomato_mosaic_yellow_leaf: 0.35
+#   tomato_spider_mite_damage_leaf: 0.75
+#   caterpillar: 0.35
+#   stink_bug: 0.75

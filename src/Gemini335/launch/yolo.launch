@@ -3,9 +3,15 @@
   <!-- The C++ TensorRT adapter reads ONNX metadata and executes the sibling .fp16.engine. -->
   <arg name="tensorrt" default="true"/>
   <arg name="tomato_dir" default="$(find gemini335_camera)/../../weights/tomato-uav"/>
-  <arg name="model_path" default="$(arg tomato_dir)/best.onnx"/>
-  <arg name="labels_path" default="$(eval arg('tomato_dir') + '/best.names' if arg('model_path') == arg('tomato_dir') + '/best.onnx' else '')"/>
-  <arg name="config" default="$(eval find('gemini335_camera') + ('/config/tomato_uav.yaml' if arg('model_path') == arg('tomato_dir') + '/best.onnx' else '/config/yolo.yaml'))"/>
+  <!-- pv12:=false selects the original five-class profile. -->
+  <arg name="pv12" default="true"/>
+  <arg name="pv12_dir" default="$(find gemini335_camera)/../../weights/pv12-640"/>
+  <arg name="model_path" default="$(eval (arg('pv12_dir') if arg('pv12') else arg('tomato_dir')) + '/best.onnx')"/>
+  <arg name="labels_path" default="$(eval arg('pv12_dir') + '/best.names' if arg('model_path') == arg('pv12_dir') + '/best.onnx' else (arg('tomato_dir') + '/best.names' if arg('model_path') == arg('tomato_dir') + '/best.onnx' else ''))"/>
+  <arg name="config" default="$(eval find('gemini335_camera') + '/config/' + ('pv12_640.yaml' if arg('model_path') == arg('pv12_dir') + '/best.onnx' else ('tomato_uav.yaml' if arg('model_path') == arg('tomato_dir') + '/best.onnx' else 'yolo.yaml')))"/>
+  <arg name="confidence" default=""/>
+  <!-- Empty uses the selected YAML. multiframe:=false restores single-frame output. -->
+  <arg name="multiframe" default=""/>
   <arg name="start_camera" default="true"/>
   <arg name="camera_name" default="camera"/>
   <arg name="camera_config" default="$(find gemini335_camera)/config/camera_streams.yaml"/>
@@ -22,6 +28,8 @@
 
   <node pkg="gemini335_camera" type="$(eval 'yolos_detector_trt_node' if arg('tensorrt') else 'yolos_detector_node')" name="yolos_detector" output="screen" required="true">
     <rosparam command="load" file="$(arg config)"/>
+    <param if="$(eval arg('multiframe') != '')" name="confirmation_enabled" type="bool" value="$(arg multiframe)"/>
+    <param if="$(eval arg('confidence') != '')" name="conf_threshold" type="double" value="$(arg confidence)"/>
     <param if="$(arg tensorrt)" name="use_gpu" type="bool" value="true"/>
     <param name="model_path" type="str" value="$(arg model_path)"/>
     <param name="labels_path" type="str" value="$(arg labels_path)"/>

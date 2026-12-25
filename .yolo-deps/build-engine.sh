@@ -11,19 +11,24 @@ export HOME="$root/home" LC_ALL=C.UTF-8 CUDA_CACHE_PATH="$PWD/.yolo-deps/trt/cud
 ws=$PWD
 gpu=$ws/.yolo-deps/trt
 test "$(realpath -m "$gpu")" = "$gpu"
-model=$ws/weights/tomato-uav/best.onnx
-engine=$ws/weights/tomato-uav/best.fp16.engine
+profile=${1:-pv12-640}
+case "$profile" in
+  pv12-640|pv12-ms|pv12-competition|tomato-uav) ;;
+  *) echo "Unknown model profile" >&2; exit 2 ;;
+esac
+model=$ws/weights/$profile/best.onnx
+engine=$ws/weights/$profile/best.fp16.engine
 
 mkdir -p "$CUDA_CACHE_PATH"
 cd "$gpu"
 ulimit -c 0
-temp=$(mktemp "$gpu/tomato-uav.XXXXXXXX")
+temp=$(mktemp "$gpu/$profile.XXXXXXXX")
 sha=$(sha256sum "$model")
-/usr/src/tensorrt/bin/trtexec --onnx="$model" --saveEngine="$temp" --fp16 --workspace=1024 --timingCacheFile="$gpu/tomato-uav.cache" --buildOnly
+/usr/src/tensorrt/bin/trtexec --onnx="$model" --saveEngine="$temp" --fp16 --workspace=1024 --timingCacheFile="$gpu/$profile.cache" --buildOnly
 test -s "$temp"
 /usr/src/tensorrt/bin/trtexec --loadEngine="$temp" --warmUp=500 --duration=2
 test "$sha" = "$(sha256sum "$model")"
 mv -T "$temp" "$engine"
 cd "$ws"
-sha256sum weights/tomato-uav/best.{onnx,fp16.engine,names} > weights/tomato-uav/model.sha256
-echo "Run: bash $ws/.yolo-deps/run-gpu.sh"
+sha256sum weights/$profile/best.{onnx,fp16.engine,names} > weights/$profile/model.sha256
+echo "Built $engine"

@@ -47,3 +47,14 @@ OrbbecViewer*/
 *~
 .DS_Store
 Thumbs.db
+
+# Jetson local assets
+/src/backward_ros/
+/jetson-yolo-*-models.tar.gz
+/wheat_fhb/Wheat_FHB_analytic_platform-*/
+/wheat_fhb/deps/
+/wheat_fhb/wheels/
+/wheat_fhb/results/
+/wheat_fhb/samples/
+/wheat_fhb/installed.json
+/wheat_fhb/reference.json

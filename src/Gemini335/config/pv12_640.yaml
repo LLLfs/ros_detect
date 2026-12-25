@@ -1,0 +1,46 @@
+# PlantVillage 12-class YOLO11n detection, input 640x640. yolo.launch sets use_gpu=true for TensorRT.
+yolo_version: v11
+use_gpu: true
+conf_threshold: 0.3
+nms_threshold: 0.3
+publish_annotated: true
+# Set false to cache frames and detect only on a call to ~detect.
+continuous: true
+# Same class and matching IoU, including the current frame. Continuous mode only.
+confirmation_enabled: true
+confirmation_window: 5
+confirmation_min_hits: 3
+max_frame_age_sec: 2.0
+
+# Detection box smoothing: 1.0 follows the measurement; smaller is steadier.
+box_smoothing_enabled: true
+box_smoothing_alpha: 0.3
+box_match_iou: 0.30
+# Retain match history briefly, but never publish a box on a missed frame.
+box_track_max_gap_sec: 0.5
+
+# Inference region: fractions of the original frame, origin at the top-left.
+# Edit the four edges and set enabled to true, then restart the node.
+# Example below: the central 60% of the image width and height.
+roi:
+  enabled: true
+  x_min: 0.20
+  y_min: 0.20
+  x_max: 0.80
+  y_max: 0.80
+
+# Optional overrides by exact label. Uncomment the header and only the desired labels.
+# Missing labels use conf_threshold. Restart the node after editing.
+# class_conf_thresholds:
+#   tomato_bacterial_spot: 0.75
+#   tomato_early_blight: 0.35
+#   tomato_late_blight: 0.75
+#   tomato_leaf_mold: 0.35
+#   tomato_septoria_leaf_spot: 0.75
+#   tomato_spider_mite_damage: 0.35
+#   tomato_target_spot: 0.75
+#   tomato_yellow_leaf_curl_virus: 0.35
+#   tomato_mosaic_virus: 0.75
+#   potato_early_blight: 0.35
+#   potato_late_blight: 0.75
+#   strawberry_leaf_scorch: 0.35

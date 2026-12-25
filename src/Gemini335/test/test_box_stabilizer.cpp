@@ -64,6 +64,53 @@ TEST(BoxStabilizer, DoesNotSmoothUnmatchedDetections) {
   EXPECT_DOUBLE_EQ(stabilizer.update({box(300)}, frame(2, 0.1)).at(0).box.x, 300.0);
 }
 
+TEST(BoxStabilizer, ConfirmsThreeOfFiveWithoutGhosts) {
+  BoxStabilizer s(1, .3, .5, 5, 3);
+  EXPECT_TRUE(s.update({box(10)}, frame(1, .01)).empty());
+  EXPECT_TRUE(s.update({}, frame(2, .02)).empty());
+  EXPECT_TRUE(s.update({box(15)}, frame(3, .03)).empty());
+  EXPECT_TRUE(s.update({}, frame(4, .04)).empty());
+  const auto& out = s.update({box(20, 0, .71f)}, frame(5, .05));
+  ASSERT_EQ(out.size(), 1u);
+  EXPECT_FLOAT_EQ(out[0].confidence, .71f);
+  EXPECT_TRUE(s.update({}, frame(6, .06)).empty());
+  EXPECT_TRUE(s.update({}, frame(7, .07)).empty());
+  EXPECT_TRUE(s.update({box(21)}, frame(8, .08)).empty());
+}
+
+TEST(BoxStabilizer, NoDoubleVotesOrClassMixing) {
+  BoxStabilizer s(.35, .3, .5, 5, 3);
+  EXPECT_TRUE(s.update({box(10)}, frame(1, .01)).empty());
+  EXPECT_TRUE(s.update({box(10)}, frame(1, .01)).empty());
+  auto duplicate = frame(2, .02);
+  duplicate.stamp_ns = 1;
+  EXPECT_TRUE(s.update({box(10)}, duplicate).empty());
+  EXPECT_TRUE(s.update({box(10, 1), box(300)}, frame(3, .03)).empty());
+  EXPECT_TRUE(s.update({box(10), box(11)}, frame(4, .04)).empty());
+  const auto& out = s.update({box(300), box(10, 1), box(10)}, frame(5, .05));
+  ASSERT_EQ(out.size(), 1u);
+  EXPECT_EQ(out[0].class_id, 0);
+  EXPECT_DOUBLE_EQ(out[0].box.x, 10);
+}
+
+TEST(BoxStabilizer, ResetsConfirmationAfterPauseOrSourceChange) {
+  BoxStabilizer s(.35, .3, .5, 5, 3);
+  EXPECT_TRUE(s.update({box(10)}, frame(1, .01)).empty());
+  EXPECT_TRUE(s.update({box(10)}, frame(2, .02)).empty());
+  EXPECT_TRUE(s.update({box(10)}, frame(3, .7)).empty());
+  EXPECT_TRUE(s.update({box(10)}, frame(4, .8)).empty());
+  EXPECT_TRUE(s.update({box(10)}, frame(5, .9, "other")).empty());
+  EXPECT_TRUE(s.update({box(10)}, frame(6, 1., "other")).empty());
+  EXPECT_EQ(s.update({box(10)}, frame(7, 1.1, "other")).size(), 1u);
+}
+
+TEST(BoxStabilizer, RejectsInvalidVotingWindow) {
+  EXPECT_THROW(BoxStabilizer(1, .3, .5, 0, 1), std::invalid_argument);
+  EXPECT_THROW(BoxStabilizer(1, .3, .5, 5, 6), std::invalid_argument);
+  EXPECT_THROW(BoxStabilizer(1, .3, .5, 5, 0), std::invalid_argument);
+  EXPECT_THROW(BoxStabilizer(1, .3, .5, 65, 3), std::invalid_argument);
+}
+
 TEST(BoxStabilizer, RejectsInvalidParameters) {
   EXPECT_THROW(BoxStabilizer(0.0, 0.3, 0.5), std::invalid_argument);
   EXPECT_THROW(BoxStabilizer(0.35, -0.1, 0.5), std::invalid_argument);

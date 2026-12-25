@@ -1,0 +1,3 @@
+# ROS only. Uncomment selected lines. Others use ~conf (default 0.50).
+# scab: 0.70
+# spike: 0.35

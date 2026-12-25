@@ -24,3 +24,8 @@ roi:
   y_min: 0.20
   x_max: 0.80
   y_max: 0.80
+
+# Optional overrides by exact label. Uncomment the header and only the desired labels.
+# Missing labels use conf_threshold. Restart the node after editing.
+# class_conf_thresholds:
+#   example_label: 0.75

@@ -12,6 +12,9 @@
 #include <sensor_msgs/image_encodings.h>
 #include <vision_msgs/Detection2DArray.h>
 
+#include <algorithm>
+#include <vector>
+#include <xmlrpcpp/XmlRpcValue.h>
 #include <cmath>
 #include <stdexcept>
 #include <string>
@@ -47,14 +50,21 @@ class YolosDetectorNode {
         throw std::invalid_argument("ROI requires 0 <= x_min < x_max <= 1 and 0 <= y_min < y_max <= 1");
       }
     }
-    if (private_nh_.param("box_smoothing_enabled", true)) {
+    const bool smooth = private_nh_.param("box_smoothing_enabled", true);
+    // On-demand requests retain the original single-image contract.
+    const bool confirm = continuous_ && private_nh_.param("confirmation_enabled", false);
+    const int window = confirm ? private_nh_.param("confirmation_window", 5) : 1;
+    const int hits = confirm ? private_nh_.param("confirmation_min_hits", 3) : 1;
+    if (smooth || confirm) {
       stabilizer_ = std::make_unique<BoxStabilizer>(
-          private_nh_.param("box_smoothing_alpha", 0.35),
+          smooth ? private_nh_.param("box_smoothing_alpha", 0.35) : 1.0,
           private_nh_.param("box_match_iou", 0.30),
-          private_nh_.param("box_track_max_gap_sec", 0.5));
+          private_nh_.param("box_track_max_gap_sec", 0.5), window, hits);
     }
+    ROS_INFO_STREAM("Detection confirmation: " << hits << " of " << window << " frames");
     detector_ = std::make_unique<DetectorAdapter>(model, labels, version, gpu);
     const auto& names = detector_->classNames();
+    loadClassThresholds(names);
     if (!names.empty()) private_nh_.setParam("class_names", names);
     else if (private_nh_.hasParam("class_names")) private_nh_.deleteParam("class_names");
 
@@ -80,6 +90,31 @@ class YolosDetectorNode {
       throw std::invalid_argument("Invalid parameter type for " + key);
     }
     return value;
+  }
+
+  void loadClassThresholds(const std::vector<std::string>& names) {
+    candidate_threshold_ = confidence_;
+    XmlRpc::XmlRpcValue overrides;
+    if (!private_nh_.getParam("class_conf_thresholds", overrides)) return;
+    if (overrides.getType() != XmlRpc::XmlRpcValue::TypeStruct)
+      throw std::invalid_argument("class_conf_thresholds must map model label names to scores");
+    thresholds_.assign(names.size(), confidence_);
+    for (auto it = overrides.begin(); it != overrides.end(); ++it) {
+      const auto& key = it->first;
+      const auto label = std::find(names.begin(), names.end(), key);
+      if (label == names.end())
+        throw std::invalid_argument("Unknown label in class_conf_thresholds: " + key);
+      auto& val = it->second;
+      double score = -1;
+      if (val.getType() == XmlRpc::XmlRpcValue::TypeDouble) score = static_cast<double>(val);
+      if (val.getType() == XmlRpc::XmlRpcValue::TypeInt) score = static_cast<int>(val);
+      if (!inRange(score))
+        throw std::invalid_argument("Expected a number in [0,1] for class_conf_thresholds/" + key);
+      thresholds_[label - names.begin()] = static_cast<float>(score);
+      ROS_INFO_STREAM("Confidence override " << key << " = " << score);
+    }
+    if (!thresholds_.empty())
+      candidate_threshold_ = *std::min_element(thresholds_.begin(), thresholds_.end());
   }
 
   cv::Rect imageRegion(const cv::Size& size) const {
@@ -123,7 +158,15 @@ class YolosDetectorNode {
     const auto region = imageRegion(frame.image.size());
     if (region.empty()) throw std::invalid_argument("Empty image or ROI");
     // A submatrix shares pixels with the full frame; only this region reaches YOLO.
-    auto predictions = detector_->detect(frame.image(region), confidence_, nms_);
+    // Class-aware NMS. Keep low-threshold candidates, then apply the original
+    // strict score comparison before tracking, annotation and service output.
+    auto predictions = detector_->detect(frame.image(region), candidate_threshold_, nms_);
+    if (!thresholds_.empty()) {
+      predictions.erase(std::remove_if(predictions.begin(), predictions.end(), [this](const auto& det) {
+        const auto id = static_cast<std::size_t>(det.class_id);
+        return det.confidence <= (id < thresholds_.size() ? thresholds_[id] : confidence_);
+      }), predictions.end());
+    }
     for (auto& prediction : predictions) prediction.box += region.tl();
     vision_msgs::Detection2DArray message;
     message.header = frame.header;
@@ -181,6 +224,8 @@ class YolosDetectorNode {
   cv_bridge::CvImageConstPtr latest_;
   ros::SteadyTime last_received_;
   float confidence_ = 0.4f;
+  std::vector<float> thresholds_;
+  float candidate_threshold_ = 0.4f;
   float nms_ = 0.45f;
   double max_frame_age_ = 2.0;
   bool continuous_ = true;

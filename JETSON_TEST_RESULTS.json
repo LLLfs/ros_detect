@@ -1,20 +1,105 @@
 {
-  "camera": {
-    "unique": 241,
-    "fps": 30.06155835779652,
-    "annotated_fps": 29.936821601125164,
-    "width": 1280,
-    "height": 720,
-    "service": true
+  "pv12_640": {
+    "live": {
+      "frames": 240,
+      "distinct": 240,
+      "det_fps": 29.99,
+      "overlay_fps": 29.86,
+      "paired": 239,
+      "size": [
+        1280,
+        720
+      ],
+      "with_boxes": 186
+    },
+    "replay_030": {
+      "config_hash": "fe114678846475f9e37077a657542557f06759cc8267a5d5f1282a6be7b5f728",
+      "conf": 0.3,
+      "images": 290,
+      "frames": 870,
+      "first_two_suppressed": true,
+      "top_class_or_empty_match": 290,
+      "positive_class_hits": 197,
+      "positive_images": 240,
+      "healthy_alarms": 9,
+      "healthy_images": 30,
+      "chair_alarms": 14,
+      "chair_images": 20,
+      "median_ros_roundtrip_ms": 15.27
+    },
+    "replay_070": {
+      "config_hash": "88759f613738d3e4652c2ad4822cadba5b4340112ea1374599109483468dc79f",
+      "conf": 0.7,
+      "images": 290,
+      "frames": 870,
+      "first_two_suppressed": true,
+      "top_class_or_empty_match": 289,
+      "positive_class_hits": 136,
+      "positive_images": 240,
+      "healthy_alarms": 0,
+      "healthy_images": 30,
+      "chair_alarms": 3,
+      "chair_images": 20,
+      "median_ros_roundtrip_ms": 15.25
+    }
   },
-  "ros_replay": {
-    "images": 624,
-    "tp": 477,
-    "fp": 77,
-    "fn": 300,
-    "precision": 0.8610108303249098,
-    "recall": 0.6138996138996139,
-    "changed_counts": 1,
-    "median_ms": 14.902448000157165
+  "class_conf": [
+    "test cases [(1, 0.48145), (3, 0.84847), (9, 0.79756)]",
+    "baseline 1 [[], [], []] service []",
+    "baseline 3 [[], [], [3]] service [3]",
+    "baseline 9 [[], [], [9]] service [9]",
+    "overrides 1 [[], [], [1]] service [1]",
+    "overrides 3 [[], [], []] service []",
+    "overrides 9 [[], [], [9]] service [9]",
+    "wheat 1 2 0",
+    "wheat 2 5 0",
+    "TESTS PASSED"
+  ],
+  "wheat": {
+    "ros_replay": [
+      [
+        "1.jpg",
+        2,
+        104
+      ],
+      [
+        "2.jpg",
+        5,
+        66
+      ],
+      [
+        "3.jpg",
+        1,
+        104
+      ],
+      [
+        "4.jpg",
+        8,
+        123
+      ],
+      [
+        "5.jpg",
+        10,
+        76
+      ],
+      [
+        "6.jpg",
+        5,
+        106
+      ],
+      [
+        "7.jpg",
+        4,
+        74
+      ],
+      [
+        "8.jpg",
+        8,
+        106
+      ]
+    ],
+    "grade_comparisons": 16,
+    "same_grade": 16,
+    "smoke_passed": true
   }
 }
